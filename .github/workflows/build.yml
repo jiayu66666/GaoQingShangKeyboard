@@ -1,0 +1,35 @@
+name: Build iOS Keyboard IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build app extension (unsigned)
+        run: |
+          xcodebuild -project GaoQingShang.xcodeproj \
+            -scheme GaoQingShangKeyboard \
+            -configuration Release \
+            -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO \
+            -derivedDataPath build \
+            build
+
+      - name: Package IPA
+        run: |
+          APPEX="build/Build/Products/Release-iphoneos/GaoQingShangKeyboard.appex"
+          mkdir -p Payload
+          cp -R "$APPEX" Payload/
+          zip -r GaoQingShangKeyboard-unsigned.ipa Payload
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GaoQingShangKeyboard-ipa
+          path: GaoQingShangKeyboard-unsigned.ipa
